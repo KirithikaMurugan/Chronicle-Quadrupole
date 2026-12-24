@@ -1389,9 +1389,13 @@
       toggleSwitch(switches[0]);
     } else if (e.code === "Digit2" && gameState === "playing" && switches[1]) {
       toggleSwitch(switches[1]);
-    } else if (e.code === "KeyR" && gameState === "playing") {
-      tubeQuadrupole.inverted = !tubeQuadrupole.inverted;
-      audio.play("dash");
+    } else if (e.code === "KeyR") {
+      if (gameState === "playing") {
+        tubeQuadrupole.inverted = !tubeQuadrupole.inverted;
+        audio.play("dash");
+      } else if (gameState === "gameover" || gameState === "levelcomplete" || gameState === "paused") {
+        startGame(wave);
+      }
     } else if (e.code === "KeyM") {
       toggleSound();
     }
