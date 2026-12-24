@@ -162,7 +162,7 @@
   let switches = [];
   let marginaliaObstacles = [];
   let driftingIons = [];
-  let tubeQuadrupole = { x: 0, y: 0, radius: 68, angle: 0, inverted: false };
+  let tubeQuadrupole = { x: 0, y: 0, radius: 68, angle: 0, inverted: false, phaseTime: 0, phase: 1 };
 
   function initBackgroundMotes() {
     motesBg.length = 0;
@@ -455,29 +455,35 @@
     if (keys.has("KeyQ")) tubeQuadrupole.angle -= 2.2 * dt;
     if (keys.has("KeyE")) tubeQuadrupole.angle += 2.2 * dt;
 
-    // Update drifting ions: tube-following, quadrupole forces, and collisions
+    // Alternating electric field: switches between positive and negative phases over time
+    tubeQuadrupole.phaseTime += dt;
+    tubeQuadrupole.phase = Math.sin(tubeQuadrupole.phaseTime * 2.4);
+    const phaseSign = tubeQuadrupole.phase >= 0 ? 1 : -1;
+
+    // Update drifting ions: tube-following, alternating quadrupole forces, and collisions
     for (const ion of driftingIons) {
       ion.t += ion.speed * dt;
       if (ion.t >= 1) ion.t -= 1;
 
       const target = getTubePoint(ion.t);
-      // Gentle steering toward the winding tube flow
+      // Simplified physics: forward tube-guide force + centering
       ion.vx += (target.x - ion.x) * 4.5 * dt;
       ion.vy += (target.y - ion.y) * 4.5 * dt;
 
-      // Respond to the central 4-pole quadrupole system around the tube
+      // Respond to the alternating 4-pole quadrupole system around the tube
       for (let i = 0; i < 4; i++) {
         const a = tubeQuadrupole.angle + (i * Math.PI) / 2;
         const px = tubeQuadrupole.x + Math.cos(a) * tubeQuadrupole.radius;
         const py = tubeQuadrupole.y + Math.sin(a) * tubeQuadrupole.radius;
-        const isLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const baseLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const isLapis = phaseSign > 0 ? baseLapis : !baseLapis;
         const polePolarity = isLapis ? "lapis" : "vermilion";
 
         const dx = ion.x - px;
         const dy = ion.y - py;
         const dist = Math.hypot(dx, dy);
         if (dist > 6 && dist < 190) {
-          const strength = 28000 / (dist * dist + 140);
+          const strength = (28000 * Math.abs(tubeQuadrupole.phase)) / (dist * dist + 140);
           const sign = polePolarity === ion.polarity ? 1 : -1;
           ion.vx += (dx / dist) * strength * sign * dt;
           ion.vy += (dy / dist) * strength * sign * dt;
@@ -842,18 +848,21 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 4 visually distinct electric poles
+      // 4 visually distinct electric poles (reflecting alternating phase)
+      const phaseSign = tubeQuadrupole.phase >= 0 ? 1 : -1;
+      const haloRadius = 18 + Math.abs(tubeQuadrupole.phase) * 10;
       for (let i = 0; i < 4; i++) {
         const a = tubeQuadrupole.angle + (i * Math.PI) / 2;
         const px = tubeQuadrupole.x + Math.cos(a) * tubeQuadrupole.radius;
         const py = tubeQuadrupole.y + Math.sin(a) * tubeQuadrupole.radius;
-        const isLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const baseLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const isLapis = phaseSign > 0 ? baseLapis : !baseLapis;
         const poleColor = isLapis ? COLORS.lapis : COLORS.vermilion;
 
         // Subtle electric field halo
-        ctx.fillStyle = isLapis ? "rgba(27, 77, 137, 0.12)" : "rgba(158, 42, 43, 0.12)";
+        ctx.fillStyle = isLapis ? "rgba(27, 77, 137, 0.14)" : "rgba(158, 42, 43, 0.14)";
         ctx.beginPath();
-        ctx.arc(px, py, 24, 0, Math.PI * 2);
+        ctx.arc(px, py, haloRadius, 0, Math.PI * 2);
         ctx.fill();
 
         // Pole body
