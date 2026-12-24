@@ -227,11 +227,17 @@
       { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶" },
     ];
 
-    // Drifting ions inside/near the winding tube
+    // Drifting ions with position, velocity, and tube-following state
     driftingIons = [];
     for (let i = 0; i < 8; i++) {
+      const t = i / 8;
+      const pos = getTubePoint(t);
       driftingIons.push({
-        t: i / 8,
+        x: pos.x,
+        y: pos.y,
+        vx: 0,
+        vy: 0,
+        t,
         speed: 0.045 + (i % 3) * 0.01,
         polarity: i % 2 === 0 ? "lapis" : "vermilion",
         radius: 7,
@@ -435,10 +441,86 @@
 
     if (gameState !== "playing") return;
 
-    // Update drifting ions along the winding tube
+    // Update drifting ions: tube-following, quadrupole forces, and collisions
     for (const ion of driftingIons) {
       ion.t += ion.speed * dt;
       if (ion.t >= 1) ion.t -= 1;
+
+      const target = getTubePoint(ion.t);
+      // Gentle steering toward the winding tube flow
+      ion.vx += (target.x - ion.x) * 4.5 * dt;
+      ion.vy += (target.y - ion.y) * 4.5 * dt;
+
+      // Respond to the 4-pole quadrupole mechanism
+      if (player) {
+        for (let i = 0; i < 4; i++) {
+          const a = player.angle + (i * Math.PI) / 2;
+          const px = player.x + Math.cos(a) * player.poleRadius;
+          const py = player.y + Math.sin(a) * player.poleRadius;
+          const polePolarity = i % 2 === 0 ? "lapis" : "vermilion";
+
+          const dx = ion.x - px;
+          const dy = ion.y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4 && dist < 150) {
+            const strength = 22000 / (dist * dist + 120);
+            const sign = polePolarity === ion.polarity ? 1 : -1; // like repels, opposite attracts
+            ion.vx += (dx / dist) * strength * sign * dt;
+            ion.vy += (dy / dist) * strength * sign * dt;
+          }
+        }
+      }
+
+      // Damping & integration
+      ion.vx *= Math.pow(0.25, dt);
+      ion.vy *= Math.pow(0.25, dt);
+      ion.x += ion.vx * dt;
+      ion.y += ion.vy * dt;
+
+      // Collision with marginalia ink obstacles
+      for (const obs of marginaliaObstacles) {
+        const dx = ion.x - obs.x;
+        const dy = ion.y - obs.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = obs.radius + ion.radius;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          ion.x = obs.x + nx * minDist;
+          ion.y = obs.y + ny * minDist;
+          const dot = ion.vx * nx + ion.vy * ny;
+          ion.vx -= 2 * dot * nx;
+          ion.vy -= 2 * dot * ny;
+        }
+      }
+
+      // Collision with mirror panels
+      for (const mir of mirrors) {
+        const dx = ion.x - mir.x;
+        const dy = ion.y - mir.y;
+        const cos = Math.cos(-mir.angle);
+        const sin = Math.sin(-mir.angle);
+        const lx = dx * cos - dy * sin;
+        const ly = dx * sin + dy * cos;
+        if (Math.abs(lx) <= mir.len / 2 && Math.abs(ly) <= ion.radius + 5) {
+          const nx = -Math.sin(mir.angle);
+          const ny = Math.cos(mir.angle);
+          const dot = ion.vx * nx + ion.vy * ny;
+          ion.vx -= 2 * dot * nx;
+          ion.vy -= 2 * dot * ny;
+          ion.x += nx * (ly >= 0 ? 5 : -5);
+          ion.y += ny * (ly >= 0 ? 5 : -5);
+        }
+      }
+
+      // Collision with switches
+      for (const sw of switches) {
+        if (Math.hypot(ion.x - sw.x, ion.y - sw.y) < sw.radius + ion.radius) {
+          sw.active = !sw.active;
+          ion.vx *= -0.8;
+          ion.vy *= -0.8;
+        }
+      }
     }
 
     waveTimer += dt;
@@ -715,16 +797,15 @@
       ctx.restore();
     }
 
-    // 2. Drifting Ions along the tube
+    // 2. Drifting Ions (using their simulated x, y position)
     for (const ion of driftingIons) {
-      const pos = getTubePoint(ion.t);
       const color = ion.polarity === "lapis" ? COLORS.lapis : COLORS.vermilion;
       ctx.save();
       ctx.fillStyle = color;
       ctx.strokeStyle = COLORS.ink;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, ion.radius, 0, Math.PI * 2);
+      ctx.arc(ion.x, ion.y, ion.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
@@ -732,7 +813,7 @@
       ctx.font = "bold 9px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(ion.polarity === "lapis" ? "+" : "−", pos.x, pos.y + 0.5);
+      ctx.fillText(ion.polarity === "lapis" ? "+" : "−", ion.x, ion.y + 0.5);
       ctx.restore();
     }
 
