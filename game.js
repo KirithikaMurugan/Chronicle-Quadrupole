@@ -598,8 +598,9 @@
       }
 
       const target = getTubePoint(ion.t);
-      // Simplified physics: forward tube-guide force + centering
-      ion.vx += (target.x - ion.x) * 4.5 * dt;
+      // Simplified physics: forward tube-guide force + subtle cross-tube drift in Level 2+
+      const driftOffset = wave >= 2 ? Math.sin(ion.t * Math.PI * 4 + tubeQuadrupole.phaseTime) * 14 : 0;
+      ion.vx += (target.x + driftOffset - ion.x) * 4.5 * dt;
       ion.vy += (target.y - ion.y) * 4.5 * dt;
 
       // Respond to the alternating 4-pole quadrupole system around the tube
