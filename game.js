@@ -8,7 +8,9 @@
   const hud = document.getElementById("hud");
   const scoreEl = document.getElementById("score-value");
   const waveEl = document.getElementById("wave-value");
-  const comboEl = document.getElementById("combo-value");
+  const ionProgressEl = document.getElementById("ion-progress-value");
+  const attemptsEl = document.getElementById("attempts-value");
+  const inkDangerEl = document.getElementById("ink-danger-value");
   const healthBar = document.getElementById("health-bar");
   const energyBar = document.getElementById("energy-bar");
   const muteBtn = document.getElementById("mute-btn");
@@ -361,7 +363,18 @@
   function updateHUD() {
     scoreEl.textContent = score.toLocaleString();
     waveEl.textContent = wave;
-    comboEl.textContent = `x${combo}`;
+    if (ionProgressEl) {
+      ionProgressEl.textContent = `${ionsGuided} / ${ionsRequired}`;
+    }
+    if (attemptsEl && player) {
+      const attemptsLeft = Math.max(0, Math.ceil((player.health / player.maxHealth) * 3));
+      attemptsEl.textContent = `${attemptsLeft} ♥`;
+    }
+    if (inkDangerEl) {
+      const anyDangerous = marginaliaObstacles.some((obs) => obs.alpha > 0.35);
+      inkDangerEl.textContent = anyDangerous ? "DANGER!" : "SAFE";
+      inkDangerEl.style.color = anyDangerous ? COLORS.vermilion : COLORS.lapis;
+    }
     healthBar.style.width = `${Math.max(0, (player.health / player.maxHealth) * 100)}%`;
     energyBar.style.width = `${Math.max(0, (player.energy / player.maxEnergy) * 100)}%`;
   }
