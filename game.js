@@ -76,10 +76,12 @@
     }
   }
 
-  // Lightweight Web Audio Synthesizer
+  // Lightweight Web Audio Synthesizer & Ambient Medieval Pad
   const audio = {
     ctx: null,
     muted: false,
+    bgmTimer: null,
+    bgmStep: 0,
     init() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -88,6 +90,27 @@
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume();
       }
+      this.startBGM();
+    },
+    startBGM() {
+      if (this.bgmTimer || !this.ctx) return;
+      const notes = [220, 261.63, 293.66, 329.63, 293.66, 261.63]; // A minor / Dorian medieval motif
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.ctx || gameState !== "playing") return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[this.bgmStep % notes.length], now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.025, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.1);
+        this.bgmStep++;
+      }, 1200);
     },
     play(type) {
       if (this.muted || !this.ctx) return;
@@ -137,6 +160,20 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
         osc.start(now);
         osc.stop(now + 0.11);
+      } else if (type === "victory") {
+        const chord = [523.25, 659.25, 783.99];
+        chord.forEach((freq, idx) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(freq, now + idx * 0.08);
+          g.gain.setValueAtTime(0.07, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(now + idx * 0.08);
+          o.stop(now + idx * 0.08 + 0.45);
+        });
       } else if (type === "damage") {
         osc.type = "square";
         osc.frequency.setValueAtTime(140, now);
@@ -345,7 +382,7 @@
     gameState = "levelcomplete";
     hud.classList.add("hidden");
     levelCompleteScreen.classList.remove("hidden");
-    audio.play("pickup");
+    audio.play("victory");
   }
 
   function endGame() {
