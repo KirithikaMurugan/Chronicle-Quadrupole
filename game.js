@@ -720,10 +720,11 @@
       fireQuadrupole();
     }
 
+    // Beginner-friendly spawn rate in Level 1 tutorial room
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnEnemy();
-      spawnTimer = Math.max(0.28, 1.25 - wave * 0.08);
+      spawnTimer = wave === 1 ? 3.2 : Math.max(0.28, 1.25 - wave * 0.08);
     }
 
     for (let i = bullets.length - 1; i >= 0; i--) {
@@ -905,6 +906,29 @@
     ctx.strokeStyle = "rgba(154, 116, 22, 0.45)";
     ctx.lineWidth = 2;
     ctx.strokeRect(10, 10, width - 20, height - 20);
+    // Draw Level 1 Tutorial Room Instructions
+    if (gameState === "playing" && wave === 1) {
+      ctx.save();
+      const boxW = Math.min(width - 40, 600);
+      const boxX = (width - boxW) / 2;
+      const boxY = 78;
+      ctx.fillStyle = "rgba(246, 235, 208, 0.88)";
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(boxX, boxY, boxW, 56);
+      ctx.strokeRect(boxX, boxY, boxW, 56);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.textAlign = "center";
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillText("✦ FOLIO I — TUTORIAL ROOM ✦", width / 2, boxY + 16);
+      ctx.font = "11.5px Georgia, serif";
+      ctx.fillStyle = "#5a4228";
+      ctx.fillText("Q / E: Align Quadrupole  •  R: Invert Poles  •  1 / 2 or Click: Toggle Switches", width / 2, boxY + 34);
+      ctx.fillText("Steer drifting ions through the winding tube & shatter anomalies with matching pulses.", width / 2, boxY + 48);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -1211,6 +1235,29 @@
       ctx.fill();
       ctx.stroke();
 
+      ctx.restore();
+    }
+
+    // Draw Level 1 Tutorial Room Instructions
+    if (gameState === "playing" && wave === 1) {
+      ctx.save();
+      const boxW = Math.min(width - 40, 600);
+      const boxX = (width - boxW) / 2;
+      const boxY = 78;
+      ctx.fillStyle = "rgba(246, 235, 208, 0.88)";
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(boxX, boxY, boxW, 56);
+      ctx.strokeRect(boxX, boxY, boxW, 56);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.textAlign = "center";
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillText("✦ FOLIO I — TUTORIAL ROOM ✦", width / 2, boxY + 16);
+      ctx.font = "11.5px Georgia, serif";
+      ctx.fillStyle = "#5a4228";
+      ctx.fillText("Q / E: Align Quadrupole  •  R: Invert Poles  •  1 / 2 or Click: Toggle Switches", width / 2, boxY + 34);
+      ctx.fillText("Steer drifting ions through the winding tube & shatter anomalies with matching pulses.", width / 2, boxY + 48);
       ctx.restore();
     }
 
