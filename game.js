@@ -33,6 +33,7 @@
   const resumeBtn = document.getElementById("resume-btn");
   const restartPauseBtn = document.getElementById("restart-pause-btn");
   const restartBtn = document.getElementById("restart-btn");
+  const menuGameoverBtn = document.getElementById("menu-gameover-btn");
 
   const finalScoreEl = document.getElementById("final-score");
   const finalWaveEl = document.getElementById("final-wave");
@@ -598,15 +599,13 @@
       ion.t += ion.speed * dt;
       if (ion.t >= 1) {
         ion.t -= 1;
-        if (wave === 1) {
-          ionsGuided = Math.min(ionsRequired, ionsGuided + 1);
-          const exitPt = tubePoints[tubePoints.length - 1] || { x: width * 0.9, y: height * 0.7 };
-          spawnParticles(exitPt.x, exitPt.y, COLORS.gold, 12, 160);
-          audio.play("pickup");
-          if (ionsGuided >= ionsRequired) {
-            completeLevel1();
-            return;
-          }
+        ionsGuided = Math.min(ionsRequired, ionsGuided + 1);
+        const exitPt = tubePoints[tubePoints.length - 1] || { x: width * 0.9, y: height * 0.7 };
+        spawnParticles(exitPt.x, exitPt.y, COLORS.gold, 12, 160);
+        audio.play("pickup");
+        if (ionsGuided >= ionsRequired) {
+          completeLevel1();
+          return;
         }
       }
 
@@ -1434,9 +1433,14 @@
   });
 
   startBtn.addEventListener("click", () => startGame(1));
-  nextLevelBtn.addEventListener("click", () => startGame(2));
+  nextLevelBtn.addEventListener("click", () => startGame(wave + 1));
   menuCompleteBtn.addEventListener("click", () => {
     levelCompleteScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+    gameState = "start";
+  });
+  menuGameoverBtn.addEventListener("click", () => {
+    gameoverScreen.classList.add("hidden");
     startScreen.classList.remove("hidden");
     gameState = "start";
   });
