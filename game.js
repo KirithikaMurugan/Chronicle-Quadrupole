@@ -123,6 +123,14 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.start(now);
         osc.stop(now + 0.1);
+      } else if (type === "switch") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.11);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.11);
       } else if (type === "damage") {
         osc.type = "square";
         osc.frequency.setValueAtTime(140, now);
@@ -214,10 +222,10 @@
       { x: width * 0.50, y: height * 0.78, angle: 0, targetAngle: 0, len: 62 },
     ];
 
-    // Interactive switches
+    // Interactive switches (1: Mirror Panels, 2: Quadrupole Field)
     switches = [
-      { x: width * 0.18, y: height * 0.52, radius: 14, active: false, label: "I" },
-      { x: width * 0.82, y: height * 0.50, radius: 14, active: true, label: "II" },
+      { x: width * 0.18, y: height * 0.52, radius: 16, active: false, label: "I", role: "mirrors", pulse: 0 },
+      { x: width * 0.82, y: height * 0.50, radius: 16, active: true, label: "II", role: "field", pulse: 0 },
     ];
 
     // Marginalia ink obstacles along the margins
@@ -442,11 +450,16 @@
 
   function toggleSwitch(sw) {
     sw.active = !sw.active;
-    for (const mir of mirrors) {
-      mir.targetAngle += Math.PI / 4; // Rotate exactly 45 degrees
+    sw.pulse = 1;
+    if (sw.role === "mirrors") {
+      for (const mir of mirrors) {
+        mir.targetAngle += Math.PI / 4; // Rotate mirror panels 45 degrees
+      }
+    } else if (sw.role === "field") {
+      tubeQuadrupole.inverted = !tubeQuadrupole.inverted; // Invert quadrupole field
     }
-    spawnParticles(sw.x, sw.y, COLORS.gold, 8, 120);
-    audio.play("pickup");
+    spawnParticles(sw.x, sw.y, sw.active ? COLORS.gold : COLORS.lapis, 10, 140);
+    audio.play("switch");
   }
 
   function update(dt) {
@@ -463,6 +476,11 @@
     // Smoothly animate mirror panel rotation toward targetAngle
     for (const mir of mirrors) {
       mir.angle += (mir.targetAngle - mir.angle) * Math.min(1, 10 * dt);
+    }
+
+    // Decay switch pulse animations
+    for (const sw of switches) {
+      if (sw.pulse > 0) sw.pulse = Math.max(0, sw.pulse - dt * 2.5);
     }
 
     // Rotate tube quadrupole field alignment with Q / E
@@ -929,22 +947,35 @@
       ctx.restore();
     }
 
-    // 4. Switches
+    // 4. Switches (with clear active/inactive states & pulse feedback)
     for (const sw of switches) {
       ctx.save();
+      if (sw.pulse > 0) {
+        ctx.strokeStyle = `rgba(200, 155, 43, ${sw.pulse * 0.8})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius + (1 - sw.pulse) * 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.fillStyle = sw.active ? COLORS.gold : COLORS.parchmentMid;
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = sw.active ? COLORS.ink : "rgba(43, 29, 14, 0.5)";
+      ctx.lineWidth = sw.active ? 2.5 : 1.5;
       ctx.beginPath();
       ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = COLORS.ink;
-      ctx.font = "bold 11px Georgia, serif";
+      ctx.font = "bold 12px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(sw.label, sw.x, sw.y + 1);
+
+      // Clear active/inactive state label underneath
+      ctx.font = "bold 9px Georgia, serif";
+      ctx.fillStyle = sw.active ? COLORS.vermilion : COLORS.inkSoft;
+      ctx.fillText(sw.active ? "ON" : "OFF", sw.x, sw.y + sw.radius + 11);
       ctx.restore();
     }
 
@@ -1126,6 +1157,10 @@
       }
     } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       if (gameState === "playing") performDash();
+    } else if (e.code === "Digit1" && gameState === "playing" && switches[0]) {
+      toggleSwitch(switches[0]);
+    } else if (e.code === "Digit2" && gameState === "playing" && switches[1]) {
+      toggleSwitch(switches[1]);
     } else if (e.code === "KeyR" && gameState === "playing") {
       tubeQuadrupole.inverted = !tubeQuadrupole.inverted;
       audio.play("dash");
