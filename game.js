@@ -207,11 +207,11 @@
       { x: width * 0.92, y: height * 0.68 },
     ];
 
-    // Mirror panels placed at strategic bends
+    // Mirror panels placed at strategic bends (with targetAngle for smooth 45° rotation)
     mirrors = [
-      { x: width * 0.26, y: height * 0.24, angle: Math.PI * 0.22, len: 54 },
-      { x: width * 0.74, y: height * 0.22, angle: -Math.PI * 0.22, len: 54 },
-      { x: width * 0.50, y: height * 0.78, angle: 0, len: 62 },
+      { x: width * 0.26, y: height * 0.24, angle: Math.PI * 0.22, targetAngle: Math.PI * 0.22, len: 54 },
+      { x: width * 0.74, y: height * 0.22, angle: -Math.PI * 0.22, targetAngle: -Math.PI * 0.22, len: 54 },
+      { x: width * 0.50, y: height * 0.78, angle: 0, targetAngle: 0, len: 62 },
     ];
 
     // Interactive switches
@@ -440,6 +440,15 @@
     };
   }
 
+  function toggleSwitch(sw) {
+    sw.active = !sw.active;
+    for (const mir of mirrors) {
+      mir.targetAngle += Math.PI / 4; // Rotate exactly 45 degrees
+    }
+    spawnParticles(sw.x, sw.y, COLORS.gold, 8, 120);
+    audio.play("pickup");
+  }
+
   function update(dt) {
     for (const m of motesBg) {
       m.y += m.speed * dt;
@@ -450,6 +459,11 @@
     }
 
     if (gameState !== "playing") return;
+
+    // Smoothly animate mirror panel rotation toward targetAngle
+    for (const mir of mirrors) {
+      mir.angle += (mir.targetAngle - mir.angle) * Math.min(1, 10 * dt);
+    }
 
     // Rotate tube quadrupole field alignment with Q / E
     if (keys.has("KeyQ")) tubeQuadrupole.angle -= 2.2 * dt;
@@ -555,7 +569,7 @@
       // Collision with switches
       for (const sw of switches) {
         if (Math.hypot(ion.x - sw.x, ion.y - sw.y) < sw.radius + ion.radius) {
-          sw.active = !sw.active;
+          toggleSwitch(sw);
           ion.vx *= -0.8;
           ion.vy *= -0.8;
         }
@@ -652,10 +666,8 @@
       // Switch activation
       for (const sw of switches) {
         if (Math.hypot(b.x - sw.x, b.y - sw.y) < sw.radius + b.radius) {
-          sw.active = !sw.active;
+          toggleSwitch(sw);
           bullets.splice(i, 1);
-          spawnParticles(sw.x, sw.y, COLORS.gold, 8, 120);
-          audio.play("pickup");
           b.life = 0;
           break;
         }
@@ -1132,7 +1144,17 @@
   });
 
   canvas.addEventListener("mousedown", (e) => {
-    if (e.button === 0) mouse.down = true;
+    if (e.button === 0) {
+      if (gameState === "playing") {
+        for (const sw of switches) {
+          if (Math.hypot(e.clientX - sw.x, e.clientY - sw.y) <= sw.radius + 6) {
+            toggleSwitch(sw);
+            return;
+          }
+        }
+      }
+      mouse.down = true;
+    }
     if (e.button === 2 && gameState === "playing") performDash();
   });
 
