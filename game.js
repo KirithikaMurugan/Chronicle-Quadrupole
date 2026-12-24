@@ -206,12 +206,14 @@
   }
 
   function initLabLayout() {
-    // Winding tube control points across the single screen
+    // Winding tube control points with multiple turns across the screen
     tubePoints = [
-      { x: width * 0.08, y: height * 0.72 },
-      { x: width * 0.24, y: height * 0.30 },
-      { x: width * 0.50, y: height * 0.52 },
-      { x: width * 0.76, y: height * 0.28 },
+      { x: width * 0.08, y: height * 0.74 },
+      { x: width * 0.20, y: height * 0.28 },
+      { x: width * 0.36, y: height * 0.66 },
+      { x: width * 0.50, y: height * 0.34 },
+      { x: width * 0.64, y: height * 0.68 },
+      { x: width * 0.80, y: height * 0.28 },
       { x: width * 0.92, y: height * 0.68 },
     ];
 
@@ -259,6 +261,7 @@
         speed: 0.045 + (i % 3) * 0.01,
         polarity: i % 2 === 0 ? "lapis" : "vermilion",
         radius: 7,
+        offPathTimer: 0,
       });
     }
   }
@@ -462,6 +465,29 @@
     audio.play("switch");
   }
 
+  function getClosestTubePoint(x, y) {
+    let bestDist = Infinity;
+    let bestX = x;
+    let bestY = y;
+    for (let i = 0; i < tubePoints.length - 1; i++) {
+      const a = tubePoints[i];
+      const b = tubePoints[i + 1];
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const lenSq = abx * abx + aby * aby || 1;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (y - a.y) * aby) / lenSq));
+      const cx = a.x + abx * t;
+      const cy = a.y + aby * t;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bestDist) {
+        bestDist = d;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+    return { x: bestX, y: bestY, dist: bestDist };
+  }
+
   function update(dt) {
     for (const m of motesBg) {
       m.y += m.speed * dt;
@@ -547,6 +573,27 @@
       ion.vy *= Math.pow(0.25, dt);
       ion.x += ion.vx * dt;
       ion.y += ion.vy * dt;
+      if (ion.offPathTimer > 0) ion.offPathTimer = Math.max(0, ion.offPathTimer - dt);
+
+      // Keep ions inside the winding tube boundaries & give feedback on path loss
+      const tubeRadius = 28;
+      const closest = getClosestTubePoint(ion.x, ion.y);
+      const maxOffset = tubeRadius - ion.radius;
+      if (closest.dist > maxOffset && closest.dist > 0.001) {
+        const nx = (ion.x - closest.x) / closest.dist;
+        const ny = (ion.y - closest.y) / closest.dist;
+        ion.x = closest.x + nx * maxOffset;
+        ion.y = closest.y + ny * maxOffset;
+        const dot = ion.vx * nx + ion.vy * ny;
+        if (dot > 0) {
+          ion.vx -= 1.6 * dot * nx;
+          ion.vy -= 1.6 * dot * ny;
+        }
+        if (ion.offPathTimer <= 0) {
+          ion.offPathTimer = 0.45;
+          spawnParticles(ion.x, ion.y, COLORS.vermilion, 5, 90);
+        }
+      }
 
       // Collision with marginalia ink obstacles
       for (const obs of marginaliaObstacles) {
@@ -845,7 +892,7 @@
 
       // Outer brass/ink casing
       ctx.strokeStyle = "rgba(43, 29, 14, 0.35)";
-      ctx.lineWidth = 24;
+      ctx.lineWidth = 58;
       ctx.beginPath();
       ctx.moveTo(tubePoints[0].x, tubePoints[0].y);
       for (let i = 1; i < tubePoints.length; i++) {
@@ -854,8 +901,8 @@
       ctx.stroke();
 
       // Inner glass/vellum channel
-      ctx.strokeStyle = "rgba(246, 235, 208, 0.72)";
-      ctx.lineWidth = 16;
+      ctx.strokeStyle = "rgba(246, 235, 208, 0.78)";
+      ctx.lineWidth = 50;
       ctx.stroke();
 
       // Gold-leaf center guide
@@ -918,6 +965,13 @@
     for (const ion of driftingIons) {
       const color = ion.polarity === "lapis" ? COLORS.lapis : COLORS.vermilion;
       ctx.save();
+      if (ion.offPathTimer > 0) {
+        ctx.strokeStyle = `rgba(158, 42, 43, ${ion.offPathTimer * 1.8})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ion.x, ion.y, ion.radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = color;
       ctx.strokeStyle = COLORS.ink;
       ctx.lineWidth = 1.2;
