@@ -18,8 +18,11 @@
   const instructionsScreen = document.getElementById("instructions-screen");
   const pauseScreen = document.getElementById("pause-screen");
   const gameoverScreen = document.getElementById("gameover-screen");
+  const levelCompleteScreen = document.getElementById("level-complete-screen");
 
   const startBtn = document.getElementById("start-btn");
+  const nextLevelBtn = document.getElementById("next-level-btn");
+  const menuCompleteBtn = document.getElementById("menu-complete-btn");
   const levelSelectBtn = document.getElementById("level-select-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const menuSoundBtn = document.getElementById("menu-sound-btn");
@@ -153,6 +156,8 @@
   let comboTimer = 0;
   let screenShake = 0;
   let spawnTimer = 0;
+  let ionsGuided = 0;
+  const ionsRequired = 5;
 
   // Input State
   const keys = new Set();
@@ -274,6 +279,7 @@
     comboTimer = 0;
     screenShake = 0;
     spawnTimer = 0.6;
+    ionsGuided = 0;
     player = createPlayer();
     bullets = [];
     enemies = [];
@@ -292,6 +298,7 @@
     instructionsScreen.classList.add("hidden");
     pauseScreen.classList.add("hidden");
     gameoverScreen.classList.add("hidden");
+    levelCompleteScreen.classList.add("hidden");
     hud.classList.remove("hidden");
   }
 
@@ -309,6 +316,13 @@
       gameState = "playing";
       pauseScreen.classList.add("hidden");
     }
+  }
+
+  function completeLevel1() {
+    gameState = "levelcomplete";
+    hud.classList.add("hidden");
+    levelCompleteScreen.classList.remove("hidden");
+    audio.play("pickup");
   }
 
   function endGame() {
@@ -545,7 +559,19 @@
     // Update drifting ions: tube-following, alternating quadrupole forces, and collisions
     for (const ion of driftingIons) {
       ion.t += ion.speed * dt;
-      if (ion.t >= 1) ion.t -= 1;
+      if (ion.t >= 1) {
+        ion.t -= 1;
+        if (wave === 1) {
+          ionsGuided = Math.min(ionsRequired, ionsGuided + 1);
+          const exitPt = tubePoints[tubePoints.length - 1] || { x: width * 0.9, y: height * 0.7 };
+          spawnParticles(exitPt.x, exitPt.y, COLORS.gold, 12, 160);
+          audio.play("pickup");
+          if (ionsGuided >= ionsRequired) {
+            completeLevel1();
+            return;
+          }
+        }
+      }
 
       const target = getTubePoint(ion.t);
       // Simplified physics: forward tube-guide force + centering
@@ -921,7 +947,7 @@
       ctx.fillStyle = COLORS.ink;
       ctx.textAlign = "center";
       ctx.font = "bold 11px Georgia, serif";
-      ctx.fillText("✦ FOLIO I — TUTORIAL ROOM ✦", width / 2, boxY + 16);
+      ctx.fillText(`✦ FOLIO I — OBJECTIVE: GUIDE IONS (${ionsGuided} / ${ionsRequired}) ✦`, width / 2, boxY + 16);
       ctx.font = "11.5px Georgia, serif";
       ctx.fillStyle = "#5a4228";
       ctx.fillText("Q / E: Align Quadrupole  •  R: Invert Poles  •  1 / 2 or Click: Toggle Switches", width / 2, boxY + 34);
@@ -1253,7 +1279,7 @@
       ctx.fillStyle = COLORS.ink;
       ctx.textAlign = "center";
       ctx.font = "bold 11px Georgia, serif";
-      ctx.fillText("✦ FOLIO I — TUTORIAL ROOM ✦", width / 2, boxY + 16);
+      ctx.fillText(`✦ FOLIO I — OBJECTIVE: GUIDE IONS (${ionsGuided} / ${ionsRequired}) ✦`, width / 2, boxY + 16);
       ctx.font = "11.5px Georgia, serif";
       ctx.fillStyle = "#5a4228";
       ctx.fillText("Q / E: Align Quadrupole  •  R: Invert Poles  •  1 / 2 or Click: Toggle Switches", width / 2, boxY + 34);
@@ -1370,6 +1396,12 @@
   });
 
   startBtn.addEventListener("click", () => startGame(1));
+  nextLevelBtn.addEventListener("click", () => startGame(2));
+  menuCompleteBtn.addEventListener("click", () => {
+    levelCompleteScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+    gameState = "start";
+  });
   resumeBtn.addEventListener("click", togglePause);
   restartPauseBtn.addEventListener("click", () => startGame(1));
   restartBtn.addEventListener("click", () => startGame(1));
