@@ -65,6 +65,9 @@
     if (motesBg.length === 0) {
       initBackgroundMotes();
     }
+    if (gameState === "playing" || gameState === "paused") {
+      initLabLayout();
+    }
   }
 
   // Lightweight Web Audio Synthesizer
@@ -154,6 +157,11 @@
   let enemies = [];
   let particles = [];
   let motes = [];
+  let tubePoints = [];
+  let mirrors = [];
+  let switches = [];
+  let marginaliaObstacles = [];
+  let driftingIons = [];
 
   function initBackgroundMotes() {
     motesBg.length = 0;
@@ -188,6 +196,49 @@
     };
   }
 
+  function initLabLayout() {
+    // Winding tube control points across the single screen
+    tubePoints = [
+      { x: width * 0.08, y: height * 0.72 },
+      { x: width * 0.24, y: height * 0.30 },
+      { x: width * 0.50, y: height * 0.52 },
+      { x: width * 0.76, y: height * 0.28 },
+      { x: width * 0.92, y: height * 0.68 },
+    ];
+
+    // Mirror panels placed at strategic bends
+    mirrors = [
+      { x: width * 0.26, y: height * 0.24, angle: Math.PI * 0.22, len: 54 },
+      { x: width * 0.74, y: height * 0.22, angle: -Math.PI * 0.22, len: 54 },
+      { x: width * 0.50, y: height * 0.78, angle: 0, len: 62 },
+    ];
+
+    // Interactive switches
+    switches = [
+      { x: width * 0.18, y: height * 0.52, radius: 14, active: false, label: "I" },
+      { x: width * 0.82, y: height * 0.50, radius: 14, active: true, label: "II" },
+    ];
+
+    // Marginalia ink obstacles along the margins
+    marginaliaObstacles = [
+      { x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖" },
+      { x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖" },
+      { x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶" },
+      { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶" },
+    ];
+
+    // Drifting ions inside/near the winding tube
+    driftingIons = [];
+    for (let i = 0; i < 8; i++) {
+      driftingIons.push({
+        t: i / 8,
+        speed: 0.045 + (i % 3) * 0.01,
+        polarity: i % 2 === 0 ? "lapis" : "vermilion",
+        radius: 7,
+      });
+    }
+  }
+
   function resetGame(startingWave = 1) {
     score = 0;
     wave = startingWave;
@@ -201,6 +252,7 @@
     enemies = [];
     particles = [];
     motes = [];
+    initLabLayout();
     updateHUD();
   }
 
@@ -358,6 +410,20 @@
     spawnParticles(player.x, player.y, COLORS.gold, 16, 220);
   }
 
+  function getTubePoint(t) {
+    if (tubePoints.length < 2) return { x: width / 2, y: height / 2 };
+    const segCount = tubePoints.length - 1;
+    const scaled = Math.max(0, Math.min(segCount - 0.0001, t * segCount));
+    const idx = Math.floor(scaled);
+    const localT = scaled - idx;
+    const p0 = tubePoints[idx];
+    const p1 = tubePoints[idx + 1];
+    return {
+      x: p0.x + (p1.x - p0.x) * localT,
+      y: p0.y + (p1.y - p0.y) * localT,
+    };
+  }
+
   function update(dt) {
     for (const m of motesBg) {
       m.y += m.speed * dt;
@@ -368,6 +434,12 @@
     }
 
     if (gameState !== "playing") return;
+
+    // Update drifting ions along the winding tube
+    for (const ion of driftingIons) {
+      ion.t += ion.speed * dt;
+      if (ion.t >= 1) ion.t -= 1;
+    }
 
     waveTimer += dt;
     if (waveTimer >= 18) {
@@ -434,8 +506,42 @@
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.life -= dt;
+
+      // Mirror panel reflection
+      for (const mir of mirrors) {
+        const dx = b.x - mir.x;
+        const dy = b.y - mir.y;
+        const cos = Math.cos(-mir.angle);
+        const sin = Math.sin(-mir.angle);
+        const lx = dx * cos - dy * sin;
+        const ly = dx * sin + dy * cos;
+        if (Math.abs(lx) <= mir.len / 2 && Math.abs(ly) <= b.radius + 5) {
+          const nx = -Math.sin(mir.angle);
+          const ny = Math.cos(mir.angle);
+          const dot = b.vx * nx + b.vy * ny;
+          b.vx -= 2 * dot * nx;
+          b.vy -= 2 * dot * ny;
+          b.x += nx * (ly >= 0 ? 6 : -6);
+          b.y += ny * (ly >= 0 ? 6 : -6);
+          spawnParticles(b.x, b.y, COLORS.gold, 4, 90);
+          break;
+        }
+      }
+
+      // Switch activation
+      for (const sw of switches) {
+        if (Math.hypot(b.x - sw.x, b.y - sw.y) < sw.radius + b.radius) {
+          sw.active = !sw.active;
+          bullets.splice(i, 1);
+          spawnParticles(sw.x, sw.y, COLORS.gold, 8, 120);
+          audio.play("pickup");
+          b.life = 0;
+          break;
+        }
+      }
+
       if (b.life <= 0 || b.x < -30 || b.x > width + 30 || b.y < -30 || b.y > height + 30) {
-        bullets.splice(i, 1);
+        if (bullets[i] === b) bullets.splice(i, 1);
       }
     }
 
@@ -579,6 +685,109 @@
     ctx.restore();
   }
 
+  function drawLabApparatus() {
+    // 1. Winding Tube
+    if (tubePoints.length >= 2) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Outer brass/ink casing
+      ctx.strokeStyle = "rgba(43, 29, 14, 0.35)";
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.moveTo(tubePoints[0].x, tubePoints[0].y);
+      for (let i = 1; i < tubePoints.length; i++) {
+        ctx.lineTo(tubePoints[i].x, tubePoints[i].y);
+      }
+      ctx.stroke();
+
+      // Inner glass/vellum channel
+      ctx.strokeStyle = "rgba(246, 235, 208, 0.72)";
+      ctx.lineWidth = 16;
+      ctx.stroke();
+
+      // Gold-leaf center guide
+      ctx.strokeStyle = "rgba(154, 116, 22, 0.35)";
+      ctx.setLineDash([6, 8]);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Drifting Ions along the tube
+    for (const ion of driftingIons) {
+      const pos = getTubePoint(ion.t);
+      const color = ion.polarity === "lapis" ? COLORS.lapis : COLORS.vermilion;
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, ion.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.parchmentLight;
+      ctx.font = "bold 9px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ion.polarity === "lapis" ? "+" : "−", pos.x, pos.y + 0.5);
+      ctx.restore();
+    }
+
+    // 3. Mirror Panels
+    for (const mir of mirrors) {
+      ctx.save();
+      ctx.translate(mir.x, mir.y);
+      ctx.rotate(mir.angle);
+      ctx.fillStyle = "#d9e6f2";
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-mir.len / 2, -4, mir.len, 8);
+      ctx.strokeRect(-mir.len / 2, -4, mir.len, 8);
+      ctx.restore();
+    }
+
+    // 4. Switches
+    for (const sw of switches) {
+      ctx.save();
+      ctx.fillStyle = sw.active ? COLORS.gold : COLORS.parchmentMid;
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sw.label, sw.x, sw.y + 1);
+      ctx.restore();
+    }
+
+    // 5. Marginalia Ink Obstacles
+    for (const obs of marginaliaObstacles) {
+      ctx.save();
+      ctx.fillStyle = "rgba(43, 29, 14, 0.14)";
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = "18px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(obs.glyph, obs.x, obs.y + 1);
+      ctx.restore();
+    }
+  }
+
   function draw() {
     ctx.save();
 
@@ -594,6 +803,8 @@
       ctx.restore();
       return;
     }
+
+    drawLabApparatus();
 
     // Draw Gold Leaf Motes
     for (const m of motes) {
