@@ -162,6 +162,7 @@
   let switches = [];
   let marginaliaObstacles = [];
   let driftingIons = [];
+  let tubeQuadrupole = { x: 0, y: 0, radius: 68, angle: 0, inverted: false };
 
   function initBackgroundMotes() {
     motesBg.length = 0;
@@ -226,6 +227,15 @@
       { x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶" },
       { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶" },
     ];
+
+    // Four-pole quadrupole system centered around the winding tube
+    tubeQuadrupole = {
+      x: width * 0.50,
+      y: height * 0.52,
+      radius: 68,
+      angle: 0,
+      inverted: false,
+    };
 
     // Drifting ions with position, velocity, and tube-following state
     driftingIons = [];
@@ -441,6 +451,10 @@
 
     if (gameState !== "playing") return;
 
+    // Rotate tube quadrupole field alignment with Q / E
+    if (keys.has("KeyQ")) tubeQuadrupole.angle -= 2.2 * dt;
+    if (keys.has("KeyE")) tubeQuadrupole.angle += 2.2 * dt;
+
     // Update drifting ions: tube-following, quadrupole forces, and collisions
     for (const ion of driftingIons) {
       ion.t += ion.speed * dt;
@@ -450,6 +464,25 @@
       // Gentle steering toward the winding tube flow
       ion.vx += (target.x - ion.x) * 4.5 * dt;
       ion.vy += (target.y - ion.y) * 4.5 * dt;
+
+      // Respond to the central 4-pole quadrupole system around the tube
+      for (let i = 0; i < 4; i++) {
+        const a = tubeQuadrupole.angle + (i * Math.PI) / 2;
+        const px = tubeQuadrupole.x + Math.cos(a) * tubeQuadrupole.radius;
+        const py = tubeQuadrupole.y + Math.sin(a) * tubeQuadrupole.radius;
+        const isLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const polePolarity = isLapis ? "lapis" : "vermilion";
+
+        const dx = ion.x - px;
+        const dy = ion.y - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 6 && dist < 190) {
+          const strength = 28000 / (dist * dist + 140);
+          const sign = polePolarity === ion.polarity ? 1 : -1;
+          ion.vx += (dx / dist) * strength * sign * dt;
+          ion.vy += (dy / dist) * strength * sign * dt;
+        }
+      }
 
       // Respond to the 4-pole quadrupole mechanism
       if (player) {
@@ -797,6 +830,51 @@
       ctx.restore();
     }
 
+    // 1.5 Four-Pole Quadrupole System around the tube
+    if (tubeQuadrupole.x > 0) {
+      ctx.save();
+      // Outer brass housing ring
+      ctx.strokeStyle = "rgba(154, 116, 22, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(tubeQuadrupole.x, tubeQuadrupole.y, tubeQuadrupole.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 4 visually distinct electric poles
+      for (let i = 0; i < 4; i++) {
+        const a = tubeQuadrupole.angle + (i * Math.PI) / 2;
+        const px = tubeQuadrupole.x + Math.cos(a) * tubeQuadrupole.radius;
+        const py = tubeQuadrupole.y + Math.sin(a) * tubeQuadrupole.radius;
+        const isLapis = tubeQuadrupole.inverted ? i % 2 !== 0 : i % 2 === 0;
+        const poleColor = isLapis ? COLORS.lapis : COLORS.vermilion;
+
+        // Subtle electric field halo
+        ctx.fillStyle = isLapis ? "rgba(27, 77, 137, 0.12)" : "rgba(158, 42, 43, 0.12)";
+        ctx.beginPath();
+        ctx.arc(px, py, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pole body
+        ctx.fillStyle = poleColor;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pole sigil (+ / -)
+        ctx.fillStyle = COLORS.parchmentLight;
+        ctx.font = "bold 13px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(isLapis ? "+" : "−", px, py + 0.5);
+      }
+      ctx.restore();
+    }
+
     // 2. Drifting Ions (using their simulated x, y position)
     for (const ion of driftingIons) {
       const color = ion.polarity === "lapis" ? COLORS.lapis : COLORS.vermilion;
@@ -1027,6 +1105,9 @@
       }
     } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       if (gameState === "playing") performDash();
+    } else if (e.code === "KeyR" && gameState === "playing") {
+      tubeQuadrupole.inverted = !tubeQuadrupole.inverted;
+      audio.play("dash");
     } else if (e.code === "KeyM") {
       toggleSound();
     }
