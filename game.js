@@ -230,12 +230,12 @@
       { x: width * 0.82, y: height * 0.50, radius: 16, active: true, label: "II", role: "field", pulse: 0 },
     ];
 
-    // Marginalia ink obstacles along the margins
+    // Fading marginalia ink obstacles along the margins
     marginaliaObstacles = [
-      { x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖" },
-      { x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖" },
-      { x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶" },
-      { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶" },
+      { x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖", phase: 0, speed: 0.9, alpha: 1 },
+      { x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖", phase: 1.6, speed: 0.9, alpha: 1 },
+      { x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶", phase: 3.1, speed: 1.1, alpha: 1 },
+      { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶", phase: 4.7, speed: 1.1, alpha: 1 },
     ];
 
     // Four-pole quadrupole system centered around the winding tube
@@ -504,6 +504,30 @@
       mir.angle += (mir.targetAngle - mir.angle) * Math.min(1, 10 * dt);
     }
 
+    // Update fading marginalia ink obstacles & check player collision penalty
+    for (const obs of marginaliaObstacles) {
+      obs.phase += obs.speed * dt;
+      obs.alpha = 0.5 + 0.5 * Math.sin(obs.phase);
+
+      if (obs.alpha > 0.35 && player && player.invulnTimer <= 0) {
+        const dist = Math.hypot(player.x - obs.x, player.y - obs.y);
+        if (dist < player.radius + obs.radius) {
+          player.health -= 15;
+          player.invulnTimer = 0.7;
+          combo = 1;
+          screenShake = 10;
+          audio.play("damage");
+          spawnParticles(player.x, player.y, COLORS.vermilion, 16, 220);
+          if (player.health <= 0) {
+            player.health = 0;
+            updateHUD();
+            endGame();
+            return;
+          }
+        }
+      }
+    }
+
     // Decay switch pulse animations
     for (const sw of switches) {
       if (sw.pulse > 0) sw.pulse = Math.max(0, sw.pulse - dt * 2.5);
@@ -595,8 +619,9 @@
         }
       }
 
-      // Collision with marginalia ink obstacles
+      // Collision with active marginalia ink obstacles
       for (const obs of marginaliaObstacles) {
+        if (obs.alpha <= 0.35) continue;
         const dx = ion.x - obs.x;
         const dy = ion.y - obs.y;
         const dist = Math.hypot(dx, dy);
@@ -1033,18 +1058,20 @@
       ctx.restore();
     }
 
-    // 5. Marginalia Ink Obstacles
+    // 5. Fading Marginalia Ink Obstacles
     for (const obs of marginaliaObstacles) {
       ctx.save();
-      ctx.fillStyle = "rgba(43, 29, 14, 0.14)";
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 2;
+      ctx.globalAlpha = obs.alpha;
+      const dangerous = obs.alpha > 0.35;
+      ctx.fillStyle = dangerous ? "rgba(158, 42, 43, 0.16)" : "rgba(43, 29, 14, 0.08)";
+      ctx.strokeStyle = dangerous ? COLORS.vermilion : COLORS.ink;
+      ctx.lineWidth = dangerous ? 2.2 : 1.5;
       ctx.beginPath();
       ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = COLORS.ink;
+      ctx.fillStyle = dangerous ? COLORS.vermilion : COLORS.ink;
       ctx.font = "18px Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
