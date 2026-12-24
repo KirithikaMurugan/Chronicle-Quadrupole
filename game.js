@@ -210,17 +210,31 @@
     };
   }
 
-  function initLabLayout() {
-    // Winding tube control points with multiple turns across the screen
-    tubePoints = [
-      { x: width * 0.08, y: height * 0.74 },
-      { x: width * 0.20, y: height * 0.28 },
-      { x: width * 0.36, y: height * 0.66 },
-      { x: width * 0.50, y: height * 0.34 },
-      { x: width * 0.64, y: height * 0.68 },
-      { x: width * 0.80, y: height * 0.28 },
-      { x: width * 0.92, y: height * 0.68 },
-    ];
+  function initLabLayout(currentWave = wave) {
+    // Winding tube control points: more sections in Level 2+
+    if (currentWave >= 2) {
+      tubePoints = [
+        { x: width * 0.06, y: height * 0.78 },
+        { x: width * 0.16, y: height * 0.24 },
+        { x: width * 0.28, y: height * 0.74 },
+        { x: width * 0.40, y: height * 0.26 },
+        { x: width * 0.50, y: height * 0.54 },
+        { x: width * 0.62, y: height * 0.24 },
+        { x: width * 0.74, y: height * 0.74 },
+        { x: width * 0.86, y: height * 0.26 },
+        { x: width * 0.94, y: height * 0.72 },
+      ];
+    } else {
+      tubePoints = [
+        { x: width * 0.08, y: height * 0.74 },
+        { x: width * 0.20, y: height * 0.28 },
+        { x: width * 0.36, y: height * 0.66 },
+        { x: width * 0.50, y: height * 0.34 },
+        { x: width * 0.64, y: height * 0.68 },
+        { x: width * 0.80, y: height * 0.28 },
+        { x: width * 0.92, y: height * 0.68 },
+      ];
+    }
 
     // Mirror panels placed at strategic bends (with targetAngle for smooth 45° rotation)
     mirrors = [
@@ -228,6 +242,9 @@
       { x: width * 0.74, y: height * 0.22, angle: -Math.PI * 0.22, targetAngle: -Math.PI * 0.22, len: 54 },
       { x: width * 0.50, y: height * 0.78, angle: 0, targetAngle: 0, len: 62 },
     ];
+    if (currentWave >= 2) {
+      mirrors.push({ x: width * 0.50, y: height * 0.20, angle: Math.PI * 0.15, targetAngle: Math.PI * 0.15, len: 54 });
+    }
 
     // Interactive switches (1: Mirror Panels, 2: Quadrupole Field)
     switches = [
@@ -235,12 +252,13 @@
       { x: width * 0.82, y: height * 0.50, radius: 16, active: true, label: "II", role: "field", pulse: 0 },
     ];
 
-    // Fading marginalia ink obstacles along the margins
+    // Fading & moving marginalia ink obstacles along the margins
+    const moveAmp = currentWave >= 2 ? 48 : 0;
     marginaliaObstacles = [
-      { x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖", phase: 0, speed: 0.9, alpha: 1 },
-      { x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖", phase: 1.6, speed: 0.9, alpha: 1 },
-      { x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶", phase: 3.1, speed: 1.1, alpha: 1 },
-      { x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶", phase: 4.7, speed: 1.1, alpha: 1 },
+      { baseX: width * 0.12, baseY: height * 0.20, x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖", phase: 0, speed: 0.9, alpha: 1, moveAmp, moveFreq: 1.2 },
+      { baseX: width * 0.88, baseY: height * 0.20, x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖", phase: 1.6, speed: 0.9, alpha: 1, moveAmp, moveFreq: 1.2 },
+      { baseX: width * 0.14, baseY: height * 0.84, x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶", phase: 3.1, speed: 1.1, alpha: 1, moveAmp, moveFreq: 1.5 },
+      { baseX: width * 0.86, baseY: height * 0.84, x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶", phase: 4.7, speed: 1.1, alpha: 1, moveAmp, moveFreq: 1.5 },
     ];
 
     // Four-pole quadrupole system centered around the winding tube
@@ -252,7 +270,9 @@
       inverted: false,
     };
 
-    // Drifting ions with position, velocity, and tube-following state
+    // Drifting ions with position, velocity, and faster speed in Level 2+
+    const speedBase = currentWave >= 2 ? 0.075 : 0.045;
+    const speedStep = currentWave >= 2 ? 0.015 : 0.01;
     driftingIons = [];
     for (let i = 0; i < 8; i++) {
       const t = i / 8;
@@ -263,7 +283,7 @@
         vx: 0,
         vy: 0,
         t,
-        speed: 0.045 + (i % 3) * 0.01,
+        speed: speedBase + (i % 3) * speedStep,
         polarity: i % 2 === 0 ? "lapis" : "vermilion",
         radius: 7,
         offPathTimer: 0,
@@ -518,10 +538,14 @@
       mir.angle += (mir.targetAngle - mir.angle) * Math.min(1, 10 * dt);
     }
 
-    // Update fading marginalia ink obstacles & check player collision penalty
+    // Update fading & moving marginalia ink obstacles & check player collision penalty
     for (const obs of marginaliaObstacles) {
       obs.phase += obs.speed * dt;
       obs.alpha = 0.5 + 0.5 * Math.sin(obs.phase);
+      if (obs.moveAmp > 0) {
+        obs.x = obs.baseX + Math.sin(obs.phase * obs.moveFreq) * obs.moveAmp;
+        obs.y = obs.baseY + Math.cos(obs.phase * obs.moveFreq * 0.8) * (obs.moveAmp * 0.5);
+      }
 
       if (obs.alpha > 0.35 && player && player.invulnTimer <= 0) {
         const dist = Math.hypot(player.x - obs.x, player.y - obs.y);
