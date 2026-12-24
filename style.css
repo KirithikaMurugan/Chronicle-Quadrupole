@@ -292,8 +292,76 @@ kbd {
   font-weight: 700;
 }
 
+@keyframes parchmentBreathe {
+  0%, 100% {
+    transform: translateY(0px);
+    box-shadow: 0 24px 60px rgba(20, 12, 4, 0.55), inset 0 0 40px rgba(154, 116, 22, 0.14);
+  }
+  50% {
+    transform: translateY(-3px);
+    box-shadow: 0 28px 66px rgba(20, 12, 4, 0.62), inset 0 0 52px rgba(212, 175, 55, 0.22);
+  }
+}
+
+.parchment-animated {
+  animation: parchmentBreathe 5.5s ease-in-out infinite;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 310px;
+  margin: 0 auto;
+}
+
+.menu-btn {
+  width: 100%;
+}
+
+.level-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: rgba(255, 250, 235, 0.72);
+  border: 1.5px solid var(--gold-burnished);
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-2px);
+  background: #fff9ea;
+  box-shadow: 0 6px 16px rgba(43, 29, 14, 0.2);
+}
+
+.level-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: var(--vermilion);
+}
+
+.level-desc {
+  font-size: 12.5px;
+  color: var(--ink-faded);
+}
+
 .primary-btn,
 .secondary-btn {
+  position: relative;
+  overflow: hidden;
   padding: 12px 26px;
   border-radius: 6px;
   font-size: 13px;
@@ -301,7 +369,25 @@ kbd {
   letter-spacing: 1.8px;
   cursor: pointer;
   font-family: inherit;
-  transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+  transition: transform 0.18s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.primary-btn::before,
+.secondary-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.45s ease;
+}
+
+.primary-btn:hover::before,
+.secondary-btn:hover::before {
+  left: 140%;
 }
 
 .primary-btn {

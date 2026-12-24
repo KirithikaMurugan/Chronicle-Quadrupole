@@ -14,10 +14,17 @@
   const muteBtn = document.getElementById("mute-btn");
 
   const startScreen = document.getElementById("start-screen");
+  const levelScreen = document.getElementById("level-screen");
+  const instructionsScreen = document.getElementById("instructions-screen");
   const pauseScreen = document.getElementById("pause-screen");
   const gameoverScreen = document.getElementById("gameover-screen");
 
   const startBtn = document.getElementById("start-btn");
+  const levelSelectBtn = document.getElementById("level-select-btn");
+  const instructionsBtn = document.getElementById("instructions-btn");
+  const menuSoundBtn = document.getElementById("menu-sound-btn");
+  const levelBackBtn = document.getElementById("level-back-btn");
+  const instructionsBackBtn = document.getElementById("instructions-back-btn");
   const resumeBtn = document.getElementById("resume-btn");
   const restartPauseBtn = document.getElementById("restart-pause-btn");
   const restartBtn = document.getElementById("restart-btn");
@@ -181,9 +188,9 @@
     };
   }
 
-  function resetGame() {
+  function resetGame(startingWave = 1) {
     score = 0;
-    wave = 1;
+    wave = startingWave;
     waveTimer = 0;
     combo = 1;
     comboTimer = 0;
@@ -197,14 +204,22 @@
     updateHUD();
   }
 
-  function startGame() {
+  function startGame(startingWave = 1) {
     audio.init();
-    resetGame();
+    resetGame(startingWave);
     gameState = "playing";
     startScreen.classList.add("hidden");
+    levelScreen.classList.add("hidden");
+    instructionsScreen.classList.add("hidden");
     pauseScreen.classList.add("hidden");
     gameoverScreen.classList.add("hidden");
     hud.classList.remove("hidden");
+  }
+
+  function toggleSound() {
+    audio.muted = !audio.muted;
+    muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+    menuSoundBtn.textContent = audio.muted ? "🔇 SOUND: OFF" : "🔊 SOUND: ON";
   }
 
   function togglePause() {
@@ -721,8 +736,7 @@
     } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       if (gameState === "playing") performDash();
     } else if (e.code === "KeyM") {
-      audio.muted = !audio.muted;
-      muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+      toggleSound();
     }
   });
 
@@ -758,15 +772,40 @@
     mouse.down = false;
   });
 
-  muteBtn.addEventListener("click", () => {
-    audio.muted = !audio.muted;
-    muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+  muteBtn.addEventListener("click", toggleSound);
+  menuSoundBtn.addEventListener("click", toggleSound);
+
+  levelSelectBtn.addEventListener("click", () => {
+    startScreen.classList.add("hidden");
+    levelScreen.classList.remove("hidden");
   });
 
-  startBtn.addEventListener("click", startGame);
+  levelBackBtn.addEventListener("click", () => {
+    levelScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    startScreen.classList.add("hidden");
+    instructionsScreen.classList.remove("hidden");
+  });
+
+  instructionsBackBtn.addEventListener("click", () => {
+    instructionsScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+  });
+
+  document.querySelectorAll(".level-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const selectedWave = Number(card.dataset.wave || 1);
+      startGame(selectedWave);
+    });
+  });
+
+  startBtn.addEventListener("click", () => startGame(1));
   resumeBtn.addEventListener("click", togglePause);
-  restartPauseBtn.addEventListener("click", startGame);
-  restartBtn.addEventListener("click", startGame);
+  restartPauseBtn.addEventListener("click", () => startGame(1));
+  restartBtn.addEventListener("click", () => startGame(1));
 
   // Initialize
   resizeCanvas();

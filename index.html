@@ -44,9 +44,9 @@
       </div>
     </div>
 
-    <!-- Start Screen -->
+    <!-- Start Screen (Main Menu) -->
     <div id="start-screen" class="overlay">
-      <div class="panel manuscript-panel">
+      <div class="panel manuscript-panel parchment-animated">
         <div class="corner-ornament tl">❧</div>
         <div class="corner-ornament tr">❧</div>
         <div class="corner-ornament bl">❧</div>
@@ -57,6 +57,61 @@
         <p class="subtitle">
           Inscribe the four-pole astrolabe upon the living vellum. Align Lapis ⊕ and Vermilion ⊖ polarities to shatter rogue anomalies.
         </p>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="primary-btn menu-btn">✦ PLAY ✦</button>
+          <button id="level-select-btn" class="secondary-btn menu-btn">⚜ LEVEL SELECTION</button>
+          <button id="instructions-btn" class="secondary-btn menu-btn">📜 INSTRUCTIONS</button>
+          <button id="menu-sound-btn" class="secondary-btn menu-btn">🔊 SOUND: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Selection Screen -->
+    <div id="level-screen" class="overlay hidden">
+      <div class="panel manuscript-panel parchment-animated">
+        <div class="corner-ornament tl">❧</div>
+        <div class="corner-ornament tr">❧</div>
+        <div class="corner-ornament bl">❧</div>
+        <div class="corner-ornament br">❧</div>
+
+        <div class="badge">⚜ SELECT FOLIO ⚜</div>
+        <h2>LEVEL SELECTION</h2>
+        <p class="subtitle">Choose the starting folio for your experiment.</p>
+
+        <div class="level-grid">
+          <button class="level-card" data-wave="1">
+            <span class="level-title">FOLIO I</span>
+            <span class="level-desc">Apprentice's Vellum (Standard)</span>
+          </button>
+          <button class="level-card" data-wave="3">
+            <span class="level-title">FOLIO III</span>
+            <span class="level-desc">Alchemist's Crucible (Brisk)</span>
+          </button>
+          <button class="level-card" data-wave="6">
+            <span class="level-title">FOLIO VI</span>
+            <span class="level-desc">Grand Astrolabe (Intense)</span>
+          </button>
+        </div>
+
+        <button id="level-back-btn" class="secondary-btn">← BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="instructions-screen" class="overlay hidden">
+      <div class="panel manuscript-panel parchment-animated">
+        <div class="corner-ornament tl">❧</div>
+        <div class="corner-ornament tr">❧</div>
+        <div class="corner-ornament bl">❧</div>
+        <div class="corner-ornament br">❧</div>
+
+        <div class="badge">📜 CODEX OF CONTROLS 📜</div>
+        <h2>INSTRUCTIONS</h2>
+        <p class="subtitle">
+          Match Lapis ⊕ and Vermilion ⊖ pulses to enemy sigils for double damage and higher Resonance. Collect Gold Leaf motes to restore Aetheric Charge.
+        </p>
+
         <div class="controls-grid">
           <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> <span>Traverse</span></div>
           <div class="control-item"><kbd>Mouse</kbd> <span>Orient Poles</span></div>
@@ -65,7 +120,8 @@
           <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause Folio</span></div>
           <div class="control-item"><kbd>M</kbd> <span>Mute Chimes</span></div>
         </div>
-        <button id="start-btn" class="primary-btn">✦ OPEN THE FOLIO ✦</button>
+
+        <button id="instructions-back-btn" class="secondary-btn">← BACK TO MENU</button>
       </div>
     </div>
 
