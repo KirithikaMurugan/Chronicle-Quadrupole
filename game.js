@@ -26,14 +26,19 @@
   const finalWaveEl = document.getElementById("final-wave");
   const bestScoreEl = document.getElementById("best-score");
 
-  // Colors
+  // Illuminated Manuscript & Physics Lab Palette
   const COLORS = {
-    cyan: "#00f0ff",
-    magenta: "#ff2a85",
-    gold: "#ffd166",
-    white: "#eef4ff",
-    bg: "#070913",
+    lapis: "#1b4d89",
+    vermilion: "#9e2a2b",
+    gold: "#c89b2b",
+    ink: "#2b1d0e",
+    inkSoft: "rgba(43, 29, 14, 0.14)",
+    parchmentLight: "#f6ebd0",
+    parchmentMid: "#e5d3a7",
+    parchmentDark: "#cbb483",
   };
+
+  const GLYPHS = ["⊕", "⊖", "∇", "∮", "λ", "☿", "✶", "✦", "❖"];
 
   // Responsive Canvas State
   let width = 0;
@@ -50,8 +55,8 @@
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (stars.length === 0) {
-      initStars();
+    if (motesBg.length === 0) {
+      initBackgroundMotes();
     }
   }
 
@@ -79,24 +84,24 @@
       if (type === "shoot") {
         osc.type = "triangle";
         osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(180, now + 0.09);
-        gain.gain.setValueAtTime(0.08, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
+        gain.gain.setValueAtTime(0.07, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         osc.start(now);
         osc.stop(now + 0.09);
       } else if (type === "hit") {
         osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(70, now + 0.14);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.13);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
         osc.start(now);
-        osc.stop(now + 0.14);
+        osc.stop(now + 0.13);
       } else if (type === "dash") {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
-        gain.gain.setValueAtTime(0.09, now);
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
         osc.start(now);
         osc.stop(now + 0.12);
@@ -110,9 +115,9 @@
         osc.stop(now + 0.1);
       } else if (type === "damage") {
         osc.type = "square";
-        osc.frequency.setValueAtTime(130, now);
-        osc.frequency.exponentialRampToValueAtTime(45, now + 0.22);
-        gain.gain.setValueAtTime(0.12, now);
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+        gain.gain.setValueAtTime(0.1, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now);
         osc.stop(now + 0.22);
@@ -136,22 +141,23 @@
   const mouse = { x: 0, y: 0, down: false };
 
   // Entities
-  const stars = [];
+  const motesBg = [];
   let player = null;
   let bullets = [];
   let enemies = [];
   let particles = [];
   let motes = [];
 
-  function initStars() {
-    stars.length = 0;
-    for (let i = 0; i < 110; i++) {
-      stars.push({
+  function initBackgroundMotes() {
+    motesBg.length = 0;
+    for (let i = 0; i < 42; i++) {
+      motesBg.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: Math.random() * 1.6 + 0.4,
-        speed: Math.random() * 18 + 6,
-        alpha: Math.random() * 0.6 + 0.2,
+        glyph: GLYPHS[Math.floor(Math.random() * GLYPHS.length)],
+        size: 11 + Math.random() * 10,
+        speed: 6 + Math.random() * 12,
+        alpha: 0.08 + Math.random() * 0.12,
       });
     }
   }
@@ -163,7 +169,7 @@
       vx: 0,
       vy: 0,
       radius: 16,
-      poleRadius: 40,
+      poleRadius: 42,
       angle: 0,
       health: 100,
       maxHealth: 100,
@@ -268,21 +274,21 @@
       y = Math.random() * height;
     }
 
-    const polarity = Math.random() < 0.5 ? "cyan" : "magenta";
+    const polarity = Math.random() < 0.5 ? "lapis" : "vermilion";
     const isHeavy = Math.random() < Math.min(0.32, 0.08 + wave * 0.03);
     const baseSpeed = 75 + wave * 10 + Math.random() * 35;
 
     enemies.push({
       x,
       y,
-      radius: isHeavy ? 22 : 14,
+      radius: isHeavy ? 22 : 15,
       hp: isHeavy ? 3 : 1,
       maxHp: isHeavy ? 3 : 1,
       speed: isHeavy ? baseSpeed * 0.72 : baseSpeed,
       polarity,
-      color: polarity === "cyan" ? COLORS.cyan : COLORS.magenta,
+      color: polarity === "lapis" ? COLORS.lapis : COLORS.vermilion,
       rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 3,
+      rotSpeed: (Math.random() - 0.5) * 2.5,
     });
   }
 
@@ -294,7 +300,7 @@
 
     for (let i = 0; i < 4; i++) {
       const a = player.angle + (i * Math.PI) / 2;
-      const polarity = i % 2 === 0 ? "cyan" : "magenta";
+      const polarity = i % 2 === 0 ? "lapis" : "vermilion";
       const px = player.x + Math.cos(a) * player.poleRadius;
       const py = player.y + Math.sin(a) * player.poleRadius;
       bullets.push({
@@ -302,9 +308,9 @@
         y: py,
         vx: Math.cos(a) * 560,
         vy: Math.sin(a) * 560,
-        radius: 5,
+        radius: 5.5,
         polarity,
-        color: polarity === "cyan" ? COLORS.cyan : COLORS.magenta,
+        color: polarity === "lapis" ? COLORS.lapis : COLORS.vermilion,
         life: 1.4,
       });
     }
@@ -334,22 +340,20 @@
     player.invulnTimer = 0.28;
     player.energy = Math.max(0, player.energy - 25);
     audio.play("dash");
-    spawnParticles(player.x, player.y, COLORS.cyan, 16, 220);
+    spawnParticles(player.x, player.y, COLORS.gold, 16, 220);
   }
 
   function update(dt) {
-    // Stars always drift
-    for (const s of stars) {
-      s.y += s.speed * dt;
-      if (s.y > height) {
-        s.y = -2;
-        s.x = Math.random() * width;
+    for (const m of motesBg) {
+      m.y += m.speed * dt;
+      if (m.y > height + 20) {
+        m.y = -20;
+        m.x = Math.random() * width;
       }
     }
 
     if (gameState !== "playing") return;
 
-    // Timers
     waveTimer += dt;
     if (waveTimer >= 18) {
       waveTimer = 0;
@@ -365,7 +369,6 @@
       screenShake = Math.max(0, screenShake - dt * 28);
     }
 
-    // Player movement
     let mx = 0;
     let my = 0;
     if (keys.has("KeyW") || keys.has("ArrowUp")) my -= 1;
@@ -383,7 +386,6 @@
     player.vx += mx * accel * dt;
     player.vy += my * accel * dt;
 
-    // Damping
     const damping = Math.pow(0.0018, dt);
     player.vx *= damping;
     player.vy *= damping;
@@ -391,15 +393,12 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Clamp to screen
-    const pad = player.poleRadius + 8;
+    const pad = player.poleRadius + 10;
     player.x = Math.max(pad, Math.min(width - pad, player.x));
     player.y = Math.max(pad, Math.min(height - pad, player.y));
 
-    // Aim quadrupole toward mouse
     player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
 
-    // Cooldowns & energy regen
     player.fireCooldown = Math.max(0, player.fireCooldown - dt);
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
     player.invulnTimer = Math.max(0, player.invulnTimer - dt);
@@ -409,14 +408,12 @@
       fireQuadrupole();
     }
 
-    // Spawn enemies
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnEnemy();
       spawnTimer = Math.max(0.28, 1.25 - wave * 0.08);
     }
 
-    // Update bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       b.x += b.vx * dt;
@@ -427,7 +424,6 @@
       }
     }
 
-    // Update enemies
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       const ang = Math.atan2(player.y - e.y, player.x - e.x);
@@ -435,7 +431,6 @@
       e.y += Math.sin(ang) * e.speed * dt;
       e.rot += e.rotSpeed * dt;
 
-      // Bullet collisions
       let destroyed = false;
       for (let j = bullets.length - 1; j >= 0; j--) {
         const b = bullets[j];
@@ -455,12 +450,7 @@
             comboTimer = 3.0;
             screenShake = Math.min(10, screenShake + 3);
             spawnParticles(e.x, e.y, e.color, 18, 220);
-            motes.push({
-              x: e.x,
-              y: e.y,
-              r: 6,
-              life: 8,
-            });
+            motes.push({ x: e.x, y: e.y, r: 7, life: 8 });
             enemies.splice(i, 1);
             break;
           }
@@ -468,7 +458,6 @@
       }
       if (destroyed) continue;
 
-      // Player collision
       const pDist = Math.hypot(e.x - player.x, e.y - player.y);
       if (pDist < e.radius + player.radius) {
         if (player.invulnTimer <= 0) {
@@ -477,7 +466,7 @@
           combo = 1;
           screenShake = 12;
           audio.play("damage");
-          spawnParticles(player.x, player.y, COLORS.magenta, 20, 260);
+          spawnParticles(player.x, player.y, COLORS.vermilion, 20, 260);
           if (player.health <= 0) {
             player.health = 0;
             updateHUD();
@@ -489,7 +478,6 @@
       }
     }
 
-    // Update motes
     for (let i = motes.length - 1; i >= 0; i--) {
       const m = motes[i];
       m.life -= dt;
@@ -509,7 +497,6 @@
       if (m.life <= 0) motes.splice(i, 1);
     }
 
-    // Update particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -523,10 +510,62 @@
     updateHUD();
   }
 
+  function drawParchmentBackground() {
+    const grad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.1,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.78
+    );
+    grad.addColorStop(0, COLORS.parchmentLight);
+    grad.addColorStop(0.65, COLORS.parchmentMid);
+    grad.addColorStop(1, COLORS.parchmentDark);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle ruled manuscript & physics compass lines
+    ctx.save();
+    ctx.strokeStyle = "rgba(43, 29, 14, 0.055)";
+    ctx.lineWidth = 1;
+    const step = 64;
+    for (let y = step; y < height; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, Math.min(width, height) * 0.32, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, Math.min(width, height) * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Floating handwritten alchemical / physics glyphs
+    ctx.save();
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const m of motesBg) {
+      ctx.globalAlpha = m.alpha;
+      ctx.font = `${m.size}px "Palatino Linotype", Georgia, serif`;
+      ctx.fillText(m.glyph, m.x, m.y);
+    }
+    ctx.restore();
+
+    // Golden manuscript page border
+    ctx.save();
+    ctx.strokeStyle = "rgba(154, 116, 22, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, width - 20, height - 20);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.save();
-    ctx.fillStyle = COLORS.bg;
-    ctx.fillRect(0, 0, width, height);
 
     if (screenShake > 0) {
       const sx = (Math.random() - 0.5) * screenShake;
@@ -534,55 +573,47 @@
       ctx.translate(sx, sy);
     }
 
-    // Draw starfield
-    for (const s of stars) {
-      ctx.globalAlpha = s.alpha;
-      ctx.fillStyle = COLORS.white;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    drawParchmentBackground();
 
     if (gameState === "start") {
       ctx.restore();
       return;
     }
 
-    // Draw motes
+    // Draw Gold Leaf Motes
     for (const m of motes) {
       ctx.save();
       ctx.fillStyle = COLORS.gold;
-      ctx.shadowColor = COLORS.gold;
-      ctx.shadowBlur = 12;
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 
-    // Draw bullets
+    // Draw Ink Pulses (Bullets)
     for (const b of bullets) {
       ctx.save();
       ctx.fillStyle = b.color;
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 12;
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 
-    // Draw enemies
+    // Draw Anomalies (Enemies)
     for (const e of enemies) {
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(e.rot);
       ctx.strokeStyle = e.color;
-      ctx.fillStyle = "rgba(10, 14, 28, 0.85)";
+      ctx.fillStyle = "rgba(246, 235, 208, 0.9)";
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = e.color;
-      ctx.shadowBlur = 14;
 
       ctx.beginPath();
       const sides = e.maxHp > 1 ? 6 : 4;
@@ -596,10 +627,17 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Inner polarity sigil
+      ctx.fillStyle = e.color;
+      ctx.font = `bold ${e.maxHp > 1 ? 14 : 11}px Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(e.polarity === "lapis" ? "⊕" : "⊖", 0, 1);
       ctx.restore();
     }
 
-    // Draw particles
+    // Draw Ink/Gold Particles
     for (const p of particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -610,16 +648,16 @@
       ctx.restore();
     }
 
-    // Draw Player & Quadrupole Ring
+    // Draw Player Astrolabe & Quadrupole Ring
     if (player) {
       ctx.save();
       if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 20) % 2 === 0) {
         ctx.globalAlpha = 0.45;
       }
 
-      // Quadrupole ring
-      ctx.strokeStyle = "rgba(238, 244, 255, 0.22)";
-      ctx.lineWidth = 1.5;
+      // Engraved brass ring
+      ctx.strokeStyle = "rgba(154, 116, 22, 0.65)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(player.x, player.y, player.poleRadius, 0, Math.PI * 2);
       ctx.stroke();
@@ -629,29 +667,31 @@
         const a = player.angle + (i * Math.PI) / 2;
         const px = player.x + Math.cos(a) * player.poleRadius;
         const py = player.y + Math.sin(a) * player.poleRadius;
-        const poleColor = i % 2 === 0 ? COLORS.cyan : COLORS.magenta;
+        const poleColor = i % 2 === 0 ? COLORS.lapis : COLORS.vermilion;
 
         ctx.fillStyle = poleColor;
-        ctx.shadowColor = poleColor;
-        ctx.shadowBlur = 14;
+        ctx.strokeStyle = COLORS.ink;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.arc(px, py, 8, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
 
-      // Core ship
+      // Core Brass Astrolabe Pointer
       ctx.translate(player.x, player.y);
       ctx.rotate(player.angle);
-      ctx.fillStyle = COLORS.white;
-      ctx.shadowColor = COLORS.cyan;
-      ctx.shadowBlur = 16;
+      ctx.fillStyle = COLORS.gold;
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(16, 0);
+      ctx.moveTo(17, 0);
       ctx.lineTo(-10, -10);
       ctx.lineTo(-5, 0);
       ctx.lineTo(-10, 10);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -706,7 +746,6 @@
 
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  // Touch support
   canvas.addEventListener("touchmove", (e) => {
     if (e.touches.length > 0) {
       mouse.x = e.touches[0].clientX;
