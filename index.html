@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chronicle Quadrupole</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="hud-label">SCORE</div>
+          <div id="score-value" class="hud-value">0</div>
+        </div>
+        <div class="hud-group center">
+          <div class="hud-label">CHRONICLE WAVE</div>
+          <div id="wave-value" class="hud-value">1</div>
+        </div>
+        <div class="hud-group right">
+          <div class="hud-label">COMBO</div>
+          <div id="combo-value" class="hud-value accent">x1</div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="bar-container">
+          <div class="bar-label">HULL INTEGRITY</div>
+          <div class="bar-track">
+            <div id="health-bar" class="bar-fill health"></div>
+          </div>
+        </div>
+        <div class="bar-container">
+          <div class="bar-label">QUADRUPOLE CHARGE</div>
+          <div class="bar-track">
+            <div id="energy-bar" class="bar-fill energy"></div>
+          </div>
+        </div>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <div class="panel">
+        <div class="badge">2D ARCADE FIELD SIMULATOR</div>
+        <h1>CHRONICLE<br /><span>QUADRUPOLE</span></h1>
+        <p class="subtitle">
+          Harness the four-pole resonance field. Align your polarity, shatter incoming anomalies, and survive the chronicle.
+        </p>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> <span>Move</span></div>
+          <div class="control-item"><kbd>Mouse</kbd> <span>Rotate Poles</span></div>
+          <div class="control-item"><kbd>Click</kbd> / <kbd>Space</kbd> <span>Fire Pulse</span></div>
+          <div class="control-item"><kbd>Shift</kbd> / <kbd>R-Click</kbd> <span>Phase Dash</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause</span></div>
+          <div class="control-item"><kbd>M</kbd> <span>Mute Audio</span></div>
+        </div>
+        <button id="start-btn" class="primary-btn">INITIATE CHRONICLE</button>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel compact">
+        <h2>CHRONICLE PAUSED</h2>
+        <p class="subtitle">Field resonance stabilized.</p>
+        <div class="btn-row">
+          <button id="resume-btn" class="primary-btn">RESUME</button>
+          <button id="restart-pause-btn" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="panel compact">
+        <div class="badge danger">CORE COLLAPSE</div>
+        <h2>CHRONICLE ENDED</h2>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="final-score" class="stat-val">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">WAVE REACHED</span>
+            <span id="final-wave" class="stat-val">1</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">BEST SCORE</span>
+            <span id="best-score" class="stat-val">0</span>
+          </div>
+        </div>
+        <button id="restart-btn" class="primary-btn">RE-INITIATE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
