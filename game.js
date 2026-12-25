@@ -197,7 +197,7 @@
   let screenShake = 0;
   let spawnTimer = 0;
   let ionsGuided = 0;
-  const ionsRequired = 5;
+  let ionsRequired = 5;
 
   // Input State
   const keys = new Set();
@@ -251,8 +251,22 @@
   }
 
   function initLabLayout(currentWave = wave) {
-    // Winding tube control points: more sections in Level 2+
-    if (currentWave >= 2) {
+    // Winding tube control points: Level 1 (7 pts), Level 2 (9 pts), Level 3 & 5 (11 pts)
+    if (currentWave === 3 || currentWave >= 5) {
+      tubePoints = [
+        { x: width * 0.06, y: height * 0.78 },
+        { x: width * 0.14, y: height * 0.22 },
+        { x: width * 0.23, y: height * 0.76 },
+        { x: width * 0.32, y: height * 0.24 },
+        { x: width * 0.41, y: height * 0.72 },
+        { x: width * 0.50, y: height * 0.30 },
+        { x: width * 0.59, y: height * 0.74 },
+        { x: width * 0.68, y: height * 0.24 },
+        { x: width * 0.77, y: height * 0.76 },
+        { x: width * 0.86, y: height * 0.22 },
+        { x: width * 0.94, y: height * 0.72 },
+      ];
+    } else if (currentWave >= 2) {
       tubePoints = [
         { x: width * 0.06, y: height * 0.78 },
         { x: width * 0.16, y: height * 0.24 },
@@ -293,13 +307,20 @@
     ];
 
     // Fading & moving marginalia ink obstacles along the margins
-    const moveAmp = currentWave >= 2 ? 48 : 0;
+    const moveAmp = currentWave >= 4 ? 68 : (currentWave >= 2 ? 48 : 0);
+    const inkSpeed = currentWave >= 4 ? 1.35 : 0.95;
     marginaliaObstacles = [
-      { baseX: width * 0.12, baseY: height * 0.20, x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖", phase: 0, speed: 0.9, alpha: 1, moveAmp, moveFreq: 1.2 },
-      { baseX: width * 0.88, baseY: height * 0.20, x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖", phase: 1.6, speed: 0.9, alpha: 1, moveAmp, moveFreq: 1.2 },
-      { baseX: width * 0.14, baseY: height * 0.84, x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶", phase: 3.1, speed: 1.1, alpha: 1, moveAmp, moveFreq: 1.5 },
-      { baseX: width * 0.86, baseY: height * 0.84, x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶", phase: 4.7, speed: 1.1, alpha: 1, moveAmp, moveFreq: 1.5 },
+      { baseX: width * 0.12, baseY: height * 0.20, x: width * 0.12, y: height * 0.20, radius: 22, glyph: "❖", phase: 0, speed: inkSpeed, alpha: 1, moveAmp, moveFreq: 1.2 },
+      { baseX: width * 0.88, baseY: height * 0.20, x: width * 0.88, y: height * 0.20, radius: 22, glyph: "❖", phase: 1.6, speed: inkSpeed, alpha: 1, moveAmp, moveFreq: 1.2 },
+      { baseX: width * 0.14, baseY: height * 0.84, x: width * 0.14, y: height * 0.84, radius: 20, glyph: "✶", phase: 3.1, speed: inkSpeed + 0.15, alpha: 1, moveAmp, moveFreq: 1.5 },
+      { baseX: width * 0.86, baseY: height * 0.84, x: width * 0.86, y: height * 0.84, radius: 20, glyph: "✶", phase: 4.7, speed: inkSpeed + 0.15, alpha: 1, moveAmp, moveFreq: 1.5 },
     ];
+    if (currentWave >= 4) {
+      marginaliaObstacles.push(
+        { baseX: width * 0.34, baseY: height * 0.18, x: width * 0.34, y: height * 0.18, radius: 20, glyph: "❖", phase: 0.8, speed: inkSpeed, alpha: 1, moveAmp, moveFreq: 1.4 },
+        { baseX: width * 0.66, baseY: height * 0.82, x: width * 0.66, y: height * 0.82, radius: 20, glyph: "✶", phase: 2.4, speed: inkSpeed + 0.1, alpha: 1, moveAmp, moveFreq: 1.4 }
+      );
+    }
 
     // Four-pole quadrupole system centered around the winding tube
     tubeQuadrupole = {
@@ -334,6 +355,7 @@
   function resetGame(startingWave = 1) {
     score = 0;
     wave = startingWave;
+    ionsRequired = startingWave <= 2 ? 5 : 5 + (startingWave - 2);
     waveTimer = 0;
     combo = 1;
     comboTimer = 0;
@@ -381,6 +403,7 @@
   function completeLevel1() {
     gameState = "levelcomplete";
     hud.classList.add("hidden");
+    nextLevelBtn.classList.toggle("hidden", wave >= 5);
     levelCompleteScreen.classList.remove("hidden");
     audio.play("victory");
   }
